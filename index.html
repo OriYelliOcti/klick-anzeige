@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klick-Anzeige</title>
+<style>
+  :root { --bg: #0b0f17; --card: #121826; --border: #243044; --text: #e8edf7; --muted: #8b98ad; --accent: #4f8cff; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; padding: 24px;
+    background: radial-gradient(1000px 600px at 50% 10%, #16203a 0%, var(--bg) 60%);
+    color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    text-align: center;
+  }
+  h1 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+  p { margin: 0; color: var(--muted); font-size: .95rem; max-width: 460px; line-height: 1.5; }
+  .knoepfe { display: flex; flex-direction: column; gap: 12px; width: min(100%, 320px); margin-top: 8px; }
+  a {
+    display: block; padding: 15px 18px; border-radius: 14px; text-decoration: none;
+    font-weight: 600; font-size: 1rem;
+  }
+  a.primaer { background: var(--accent); color: #fff; }
+  a.zweit { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  a:hover { filter: brightness(1.08); }
+</style>
+</head>
+<body>
+  <h1>Klick-Anzeige</h1>
+  <p>Zwei Seiten, ein Klick: Auf der Button-Seite klicken, auf der Anzeige-Seite erscheint der Zeitpunkt des letzten Klicks (deutsche Zeit).</p>
+  <div class="knoepfe">
+    <a class="primaer" href="button/">Klick-Button &ouml;ffnen</a>
+    <a class="zweit" href="anzeige/">Anzeige &ouml;ffnen</a>
+  </div>
+</body>
+</html>
