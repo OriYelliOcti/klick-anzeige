@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klick-Anzeige</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --card: #121826;
+    --card-2: #172033;
+    --border: #243044;
+    --text: #e8edf7;
+    --muted: #8b98ad;
+    --accent: #4f8cff;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 28px 18px 40px;
+    background: radial-gradient(1000px 600px at 50% 0%, #16203a 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
+  .live {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: .8rem; color: var(--muted);
+    background: var(--card); border: 1px solid var(--border);
+    padding: 5px 11px; border-radius: 999px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: ping 2s infinite; }
+  .live.off .dot { background: #f87171; animation: none; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.55); } 70% { box-shadow: 0 0 0 8px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+
+  .karte {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 26px 22px;
+    text-align: center;
+  }
+  .label { font-size: .85rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .zeit {
+    margin-top: 10px;
+    font-size: clamp(2rem, 9vw, 3.6rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    letter-spacing: -.01em;
+  }
+  .datum { margin-top: 6px; font-size: clamp(1.05rem, 4vw, 1.4rem); color: #b9c6dc; }
+  .leer { color: var(--muted); font-size: clamp(1.3rem, 5.5vw, 1.9rem); font-weight: 600; padding: 10px 0; }
+  .meta { margin-top: 14px; font-size: .85rem; color: var(--muted); }
+  .karte.leer-card .zeit, .karte.leer-card .datum { display: none; }
+
+  h2 { margin: 6px 0 0; font-size: .95rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+  .liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .liste li {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .liste li:first-child { background: var(--card-2); border-color: #33507f; }
+  .nr {
+    flex: none; min-width: 2.4rem; text-align: center;
+    font-size: .78rem; font-weight: 700; color: var(--accent);
+    background: rgba(79,140,255,.12); border: 1px solid rgba(79,140,255,.3);
+    border-radius: 8px; padding: 4px 6px;
+  }
+  .liste .uhr { font-weight: 600; }
+  .liste .dat { margin-left: auto; color: var(--muted); font-size: .9rem; }
+  .leer-liste { color: var(--muted); font-size: .9rem; padding: 4px 2px; }
+  footer { text-align: center; }
+  a.link {
+    color: var(--accent); text-decoration: none; font-size: .9rem;
+    border: 1px solid var(--border); background: var(--card);
+    padding: 9px 16px; border-radius: 999px; display: inline-block;
+  }
+  a.link:hover { border-color: var(--accent); }
+  @media (max-width: 420px) {
+    .liste .dat { font-size: .82rem; }
+    .karte { padding: 22px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Klick-Anzeige</h1>
+    <span class="live off" id="live"><span class="dot"></span><span id="live-text">Verbinde&hellip;</span></span>
+  </header>
+
+  <section class="karte leer-card" id="karte" aria-live="polite">
+    <div class="label">Letzter Klick</div>
+    <div class="leer" id="leer">Noch kein Klick</div>
+    <div class="zeit" id="zeit"></div>
+    <div class="datum" id="datum"></div>
+    <div class="meta" id="meta"></div>
+  </section>
+
+  <h2>Letzte Klicks</h2>
+  <ul class="liste" id="liste"></ul>
+  <div class="leer-liste" id="leer-liste">Noch keine Klicks vorhanden.</div>
+
+  <footer><a class="link" href="../button/">&larr; Zum Klick-Button</a></footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Öffentlicher JSON-Speicher (restful-api.dev), kein geheimer Schlüssel.
+  // Die Objekt-ID ist nur eine öffentliche Kennung. Bitte nicht für vertrauliche Daten nutzen.
+  var STORE_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a2c86b23a05555';
+  var POLL_MS = 1500;
+
+  var karte = document.getElementById('karte');
+  var zeit = document.getElementById('zeit');
+  var datum = document.getElementById('datum');
+  var meta = document.getElementById('meta');
+  var liste = document.getElementById('liste');
+  var leerListe = document.getElementById('leer-liste');
+  var live = document.getElementById('live');
+  var liveText = document.getElementById('live-text');
+
+  var fmtDate = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
+  var fmtTime = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+
+  // Kompaktes Format: "<gesamtzahl>-<zeit1>_<zeit2>_..." (Zeiten als Unix-Sekunden in Basis 36, neueste zuerst).
+  function decode(s) {
+    if (typeof s !== 'string' || !s) return { total: 0, clicks: [] };
+    var parts = s.split('-');
+    if (parts.length !== 2) return { total: 0, clicks: [] };
+    var total = parseInt(parts[0], 36);
+    if (!isFinite(total) || total < 0) return { total: 0, clicks: [] };
+    var clicks = parts[1].split('_').filter(Boolean).map(function (x) { return parseInt(x, 36); })
+      .filter(function (n) { return isFinite(n) && n > 0; });
+    return { total: total, clicks: clicks };
+  }
+
+  function setLive(on) {
+    live.classList.toggle('off', !on);
+    liveText.textContent = on ? 'Live' : 'Verbindung getrennt';
+  }
+
+  function render(state) {
+    if (!state.clicks.length) {
+      karte.classList.add('leer-card');
+      zeit.textContent = '';
+      datum.textContent = '';
+      meta.textContent = '';
+      liste.innerHTML = '';
+      leerListe.style.display = '';
+      return;
+    }
+    var lastTs = state.clicks[0];
+    var lastD = new Date(lastTs * 1000);
+    karte.classList.remove('leer-card');
+    zeit.textContent = fmtTime.format(lastD) + ' Uhr';
+    datum.textContent = fmtDate.format(lastD);
+    meta.textContent = 'Klick Nr. ' + state.total + ' \u00b7 insgesamt ' + state.total + (state.total === 1 ? ' Klick' : ' Klicks');
+
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < state.clicks.length; i++) {
+      var d = new Date(state.clicks[i] * 1000);
+      var li = document.createElement('li');
+      var nr = document.createElement('span');
+      nr.className = 'nr';
+      nr.textContent = '#' + (state.total - i);
+      var uhr = document.createElement('span');
+      uhr.className = 'uhr';
+      uhr.textContent = fmtTime.format(d) + ' Uhr';
+      var dat = document.createElement('span');
+      dat.className = 'dat';
+      dat.textContent = fmtDate.format(d);
+      li.appendChild(nr);
+      li.appendChild(uhr);
+      li.appendChild(dat);
+      frag.appendChild(li);
+    }
+    liste.innerHTML = '';
+    liste.appendChild(frag);
+    leerListe.style.display = 'none';
+  }
+
+  function holeState() {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    return fetch(STORE_URL + '?_=' + Date.now(), { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (obj) { return decode(obj && obj.data ? obj.data.v : ''); })
+      .then(function (state) { if (timer) clearTimeout(timer); return state; })
+      .catch(function (err) { if (timer) clearTimeout(timer); throw err; });
+  }
+
+  var laeuft = false;
+  function aktualisiere() {
+    if (laeuft) return;
+    laeuft = true;
+    holeState()
+      .then(function (state) { render(state); setLive(true); })
+      .catch(function () { setLive(false); })
+      .then(function () { laeuft = false; });
+  }
+
+  aktualisiere();
+  setInterval(aktualisiere, POLL_MS);
+})();
+</script>
+</body>
+</html>
